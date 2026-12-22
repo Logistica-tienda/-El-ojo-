@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pedidos para locker</title>
+<meta name="claude:search" content="Herramienta para clasificar pedidos de un inventario según si caben en taquillas de recogida (lockers). Se carga un Excel de pedidos y otro con los pedidos con servicio, y separa aptos, a revisar, no aptos y con servicio. Diseño en azul marino y amarillo. También llamada buscador de pedidos para locker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#ece6f4;--nav:#2e3347;--nav2:#454c68;--gold:#ebcd6e;--rowa:#ebcd6e;--card:#fff;--ink:#111;--mut:#4d5266;--line:#cfc7dd;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13151f;--card:#1e2233;--ink:#f1f1f5;--mut:#a9aec4;--line:#383e57;--rowa:#51451a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#13151f;--card:#1e2233;--ink:#f1f1f5;--mut:#a9aec4;--line:#383e57;--rowa:#51451a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.35 Barlow,system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--nav);z-index:10}
+header{background:var(--nav);color:#fff;padding:14px 14px 12px}
+h1{margin:0;font-size:23px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}
+.src{font-size:13px;color:#d5d8e6;margin:2px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+input,select,textarea,button{font:inherit}
+input[type=search],select,.set input,textarea{padding:9px 10px;border:0;border-radius:6px;background:#fff;color:#111}
+input[type=search],header select{flex:1;min-width:130px}
+.btn{border:0;border-radius:6px;padding:9px 13px;cursor:pointer;font-weight:700;background:var(--nav);color:#fff;display:inline-block}
+.btn.g{background:var(--gold);color:#111}
+.btn.o{background:transparent;color:var(--ink);border:1.5px solid var(--mut);font-weight:600}
+.chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px}
+details{margin-top:10px}summary{cursor:pointer;color:var(--gold);font-weight:700}
+.set{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.set label,.stack{display:flex;flex-direction:column;font-size:13px;color:#d5d8e6;gap:3px}
+.set input{width:100%}
+textarea{width:100%;resize:vertical}
+.note{font-size:12.5px;color:#c4c8da;margin:6px 0}
+#memo{font-size:13px;margin-top:8px}
+#memo .mi{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-top:1px solid #4a5069}
+#memo .mi span{overflow-wrap:anywhere}
+.lb{border:1.5px solid currentColor;background:transparent;color:inherit;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+#memo .lb{color:#fff}
+.seg{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--nav);padding:8px 14px 10px;border-top:1px solid #4a5069}
+.seg button{border:0;border-radius:6px;background:var(--nav2);color:#fff;padding:6px 2px;cursor:pointer;line-height:1.15}
+.seg b{display:block;font-size:21px}
+.seg span{font-size:12px}
+.seg button[aria-pressed=true]{background:var(--gold);color:#111}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+main{padding:12px 14px 40px;max-width:780px;margin:0 auto}
+.bar{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;color:var(--mut);font-size:14px;gap:8px}
+.o{background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:12px;overflow:hidden}
+.oh{background:var(--nav);color:#fff;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px}
+.ped{font-size:21px;font-weight:700}
+.loc{margin-left:auto;color:var(--gold);font-weight:700;font-size:19px;text-align:right}
+.tag{font-size:12.5px;font-weight:700;padding:2px 9px;border-radius:99px}
+.t-ok{background:var(--gold);color:#111}.t-rev{background:#fff;color:#111}.t-no{background:var(--nav2);color:#fff;border:1px solid #8b92b3}.t-svc{background:#7a84ad;color:#fff}.t-mu{background:transparent;color:#fff;border:1px solid #8b92b3}
+.ls>.l:nth-child(odd){background:var(--rowa)}
+.l{display:grid;grid-template-columns:34px 1fr auto;gap:2px 8px;padding:8px 12px;align-items:start}
+.q{font-weight:700}
+.d{overflow-wrap:anywhere}
+.m{font-size:12.5px;opacity:.78;margin-top:1px}
+.of{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:9px 12px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}
+.of .sp{margin-left:auto;display:flex;gap:6px}
+.of .btn{padding:6px 10px;font-size:13px}
+.empty{text-align:center;color:var(--mut);padding:36px 10px}
+#out{display:none;width:100%;height:150px;margin-top:8px;font:12px monospace}
+</style></head><body>
+<header>
+<h1>Pedidos para locker</h1>
+<div class="src" id="src"></div>
+<div class="src" id="svcinfo"></div>
+<div class="row">
+<label class="btn g">Cargar inventario<input type="file" id="file" accept=".xls,.xlsx,.csv" hidden></label>
+<label class="btn g">Cargar pedidos con servicio<input type="file" id="fsrv" accept=".xls,.xlsx,.csv" hidden></label>
+</div>
+<div class="row"><input type="search" id="q" placeholder="Buscar pedido, referencia o producto"><select id="loc" aria-label="Ubicación"></select></div>
+<label class="chk"><input type="checkbox" id="one"> Solo pedidos en una ubicación</label>
+<details><summary>Ajustes y reglas</summary>
+<div class="set">
+<label>Taquilla mayor<select id="max"><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option><option>DXL</option></select></label>
+<label>Llenado máx. (%)<input type="number" id="fill" min="10" max="100"></label>
+<label>Margen de seguridad (%)<input type="number" id="margin" min="0" max="50"></label>
+<label>Medida supuesta si falta (mm)<input type="number" id="pad" min="20" max="600"></label>
+</div>
+<label class="stack">Palabras a excluir siempre (separadas por comas)<textarea id="kw" rows="2" placeholder="por ejemplo: lavavajillas, aire acondicionado"></textarea></label>
+<div class="row"><select id="sort" aria-label="Orden"><option value="dir">Orden: ubicación</option><option value="fec">Orden: fecha entrega</option><option value="ped">Orden: nº pedido</option></select></div>
+<div id="memo"></div>
+<p class="note">Taquillas (alto×ancho×fondo, mm): S 120×400×620 · M 200×400×620 · L 380×400×620 · XL 600×400×620 · XXL 640×400×620 · DXL 640×880×620. Carga: 31,5 kg (50 kg en XXL y DXL). Se permite girar la pieza. Si una medida falta, se supone la indicada arriba.</p>
+</details>
+</header>
+<nav class="seg" id="seg"></nav>
+<main><div class="bar"><span id="cnt"></span><button class="btn g" id="copy">Copiar lista</button></div>
+<textarea id="out" readonly></textarea><div id="list"></div></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const DATA=[];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=n=>Math.round(n*100)/100;
+const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+const nz=s=>String(s).trim().replace(/\.0+$/,'');
+const LK=[['S',120,400,620,31.5],['M',200,400,620,31.5],['L',380,400,620,31.5],['XL',600,400,620,31.5],['XXL',640,400,620,50],['DXL',640,880,620,50]].map(([n,a,b,c,w])=>({n,d:[a,b,c].sort((x,y)=>x-y),w,v:a*b*c}));
+const EXCL=/\b(PTA|PUERTA|PUERTAS|TAPETA|TAPETAS|TAP|RODAPIES|RODAPIE|CUBREZOCALO|MUEBLE|MB|FTE|COSTADO|LAVABO|MAM|MAMP|MAMPARA|PANEL)\b|ARMARIO BANO|REG AN\./;
+const EQUIP=/\b(LAVAVAJILLAS|LAVADORA|LAVASEC|SECADORA|FRIGORIFICO|FRIGO|CONGELADOR|COMBI|HORNO|TERMO|TERMOS|TERMOACUMULADOR|CALENTADOR|CALDERA|ACUMULADOR|SPLIT|CLIMATIZADOR|ESTUFA|RADIADOR)\b|AIRE ACOND|\bA\/A\b/;
+const BULKY=/\b(MESA|SILLA|TUMBONA|COLCHON|SOFA|ESCALERA|BARBACOA|CARRETILLA|ESTANTERIA|CAJONERA|COMODA|BICICLETA|PISCINA|TOLDO|HAMACA)\b/;
+const BIG=/\b(ARMARIO|ARM|MODULO|ESPEJO|BIOMBO|ZAPATERO|DESPEN|INCINERADOR|ALICANTINA|PAQUETTO|VENTANA|REV|PAV|TABLERO|ENROLLABLE|CREMALLERA|ENC|CONJUNTO|CAMPANA)\b/;
+const PACK=/\b(PACK|KIT|SET|MALETA|MALETIN|JUEGO)\b/;
+const SMALL=/\b(ROSETA|POMO|POMOS|ENCHUFE|INTER|CONMUTADOR|CRUZAMIENTO|SELLADOR|ABRAZADERA|CODO|UNION|UNIONES|SIKAFLEX|FUGABELLA|CARTUCHO|TIRADOR|SOMB)\b/;
+const SPARE=/REPUEST|RECAMBIO/;
+const NAMES={ok:'Aptos',rev:'A revisar',no:'No aptos',svc:'Con servicio'},LB={ok:'Apto',rev:'Revisar',no:'No apto',svc:'Con servicio'};
+let cfg={max:'XXL',fill:70,margin:3,pad:150,kw:'',one:false,sort:'dir'},ov={},mem={},svc=new Map(),svcMeta=null,ui={seg:'ok',loc:'',q:''},rows=[],orders=[];
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('lk_cfg2')||'{}'));ov=JSON.parse(localStorage.getItem('lk_ov')||'{}');mem=JSON.parse(localStorage.getItem('lk_mem')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('lk_cfg2',JSON.stringify(cfg));localStorage.setItem('lk_ov',JSON.stringify(ov));localStorage.setItem('lk_mem',JSON.stringify(mem))}catch(e){}};
+const allowed=()=>LK.slice(0,Math.max(0,LK.findIndex(l=>l.n===cfg.max))+1);
+function dims(u){
+  u=u.replace(/(\d),(\d)/g,'$1.$2');let g=null;const one=[],dia=[];
+  u.replace(/(\d+(?:\.\d+)?(?:\s?[X×]\s?\d+(?:\.\d+)?)+)\s?(MM|CM)?(?!\w)/g,(m,x,un)=>{
+    const n=x.split(/[X×]/).map(parseFloat);if(!un&&Math.max(...n)<10)return m;
+    const mm=un?un==='MM':(Math.max(...n)>300&&Math.min(...n)>=10),v=n.map(k=>mm?k:k*10);
+    if(!g||v.length>g.length)g=v;return m});
+  if(g)return{d:g.sort((a,b)=>b-a).slice(0,3),grp:true};
+  u.replace(/(\d+(?:\.\d+)?)\s?(MM|CM|M)\b/g,(m,v,un)=>{one.push(un==='MM'?+v:un==='M'?v*1000:v*10);return m});
+  u.replace(/Ø\s?(\d+(?:\.\d+)?)/g,(m,v)=>{dia.push(+v);return m});
+  const d=[...one];dia.forEach(v=>d.push(v,v));return{d,grp:false};
+}
+function heavy(u){
+  let m;
+  if(/\d\s?M2\b/.test(u))return 'Rollo o superficie grande';
+  if((m=u.match(/(?:^|\s)(\d{1,3})\s?L(?![\w\/])/))&&+m[1]>=5)return 'Volumen '+m[1]+' L: comprobar peso y tamaño';
+  return '';
+}
+function classify(des,ref){
+  const u=norm(des),A=allowed(),k=1+cfg.margin/100;
+  let kg=0;const mk=u.match(/(\d+(?:[.,]\d+)?)\s?KG\b/);if(mk&&!/\d\/\d\s?KG/.test(u))kg=parseFloat(mk[1].replace(',','.'));
+  const R=(st,why,p,L)=>({st,why,p:p||[cfg.pad,cfg.pad,cfg.pad],L,kg});
+  if(mem[ref])return R('no','Descartado antes por ti (aprendido)');
+  const w=cfg.kw.split(',').map(s=>norm(s.trim())).filter(Boolean).find(s=>u.includes(s));
+  if(w)return R('no','Palabra excluida: '+w.toLowerCase());
+  if(EXCL.test(u))return R('no','Excluido: puerta, tapeta, rodapié, mueble de baño, lavabo, mampara o panel de ducha');
+  if(EQUIP.test(u))return R('no','Electrodoméstico o equipo grande: no cabe en taquilla');
+  if(BULKY.test(u))return R('no','Producto voluminoso: no cabe en taquilla');
+  const h=heavy(u);if(h)return R('rev',h);
+  const {d,grp}=dims(u);
+  if(d.length){
+    const mx=Math.max(...d);
+    if(!grp){
+      if(mx*k>A[A.length-1].d[2])return R('no','Mide '+num(mx)+' mm: no cabe en taquilla '+cfg.max);
+      if(SMALL.test(u)&&mx<=300){const p=[mx,cfg.pad,cfg.pad].sort((a,b)=>a-b),L=A.find(l=>p.every((v,i)=>v*k<=l.d[i])&&kg<=l.w);
+        return L?R('ok','Solo una medida ('+num(mx)+' mm); resto supuesto · cabe en '+L.n,p,L.n):R('rev','No encuentro taquilla con la medida supuesta',p)}
+      return R('rev','Solo trae una medida ('+num(mx)+' mm): confirmar tamaño real');
+    }
+    const p=[...d];while(p.length<3)p.push(cfg.pad);p.sort((a,b)=>a-b);
+    const est=d.length<3,t=p.map(Math.round).join('×')+(est?'*':'')+' mm',L=A.find(l=>p.every((v,i)=>v*k<=l.d[i])&&kg<=l.w);
+    if(!L)return R('no','No cabe en taquilla '+cfg.max+' ('+t+(kg?', '+kg+' kg':'')+')',p);
+    return R('ok','Medidas '+t+' · cabe en '+L.n+(est?' (*espesor supuesto)':''),p,L.n);
+  }
+  if(SPARE.test(u))return R('rev','Repuesto: tamaño no indicado');
+  if(BIG.test(u))return R('rev','Producto voluminoso sin medidas');
+  if(PACK.test(u))return R('rev','Pack o kit sin medidas: confirmar tamaño');
+  if(SMALL.test(u)){const p=[cfg.pad,cfg.pad,cfg.pad],L=A.find(l=>p.every((v,i)=>v*k<=l.d[i]));
+    return L?R('ok','Sin medidas; pequeño por su tipo (tamaño supuesto) · cabe en '+L.n,p,L.n):R('rev','Sin medidas en la designación',p)}
+  return R('rev','Sin medidas en la designación');
+}
+const nice=s=>s==='Instalacion'?'Instalación':s;
+function loadSvc(a){
+  const m=new Map();let cur=null,sc=-1;
+  a.forEach(r=>{
+    const j=r.findIndex(c=>/^N[ºo°]\s*pedido/i.test(String(c).trim()));
+    if(j>=0){const v=r.slice(j+1).find(x=>String(x).trim()!=='');const p=v==null?'':String(parseInt(String(v).replace(/\D/g,''),10));if(p&&p!=='NaN'){cur=p;sc=-1;if(!m.has(cur))m.set(cur,new Set())}return}
+    const k=r.findIndex(c=>String(c).trim()==='Servicio');
+    if(k>=0){sc=k;return}
+    if(cur&&sc>=0){const s=String(r[sc]||'').trim();if(s)m.get(cur).add(nice(s))}
+  });
+  return m;
+}
+function build(){
+  const g=new Map(),A=allowed();
+  rows.forEach(r=>{let o=g.get(r.ped);if(!o){o={ped:r.ped,lines:[],locs:new Set(),units:0,fec:r.fec};g.set(r.ped,o)}o.lines.push({...r,...classify(r.des,r.ref)});o.locs.add(r.dir);o.units+=r.qty});
+  orders=[...g.values()].map(o=>{
+    o.multi=o.locs.size>1;o.loc=[...o.locs].sort()[0];o.note='';o.lk='';
+    const s=o.lines.map(l=>l.st);let st=s.includes('no')?'no':s.includes('rev')?'rev':'ok';
+    const okl=o.lines.filter(l=>l.st==='ok');
+    if(st!=='no'&&okl.length){
+      const vol=okl.reduce((t,l)=>t+l.qty*l.p[0]*l.p[1]*l.p[2],0),kg=okl.reduce((t,l)=>t+l.qty*l.kg,0);
+      const i0=Math.max(...okl.map(l=>A.findIndex(a=>a.n===l.L))),L=A.slice(i0).find(l=>vol<=l.v*cfg.fill/100&&kg<=l.w);
+      if(L)o.lk=L.n;else if(st==='ok'){st='rev';o.note='Cada pieza cabe, pero juntas no entran en una taquilla'}
+    }
+    o.auto=st;o.st=ov[o.ped]==='si'?'ok':ov[o.ped]==='no'?'no':st;
+    if(svc.has(o.ped)){o.st='svc';o.svc=[...svc.get(o.ped)];o.note='Servicio asociado'+(o.svc.length?': '+o.svc.join(', '):'')+'. Lo saca la tienda con su transporte'}
+    return o});
+}
+const fk=f=>String(f).split('/').reverse().join('');
+function showSvc(){const n=orders.filter(o=>o.st==='svc').length;$('#svcinfo').textContent=svcMeta?`Servicios: ${svc.size} pedidos en ${svcMeta.name} · ${svcMeta.at} · ${n} del inventario excluidos`:'Sin archivo de pedidos con servicio: cárgalo para excluirlos'}
+function renderMemo(){const k=Object.keys(mem);$('#memo').innerHTML=`<b>Productos aprendidos como no aptos (${k.length})</b>`+(k.length?k.map(r=>`<div class="mi"><span>${esc(r)} · ${esc(mem[r].d)}</span><button class="lb" data-f="${esc(r)}">Olvidar</button></div>`).join(''):'<div class="note">Todavía ninguno. Pulsa «Nunca apto» en una línea y la app lo recordará.</div>')}
+function view(){
+  const q=ui.q.toLowerCase(),pool=orders.filter(o=>!cfg.one||!o.multi),c={ok:0,rev:0,no:0,svc:0};pool.forEach(o=>c[o.st]++);
+  $('#seg').innerHTML=Object.keys(NAMES).map(k=>`<button data-seg="${k}" aria-pressed="${ui.seg===k}"><b>${c[k]}</b><span>${NAMES[k]}</span></button>`).join('');
+  let l=pool.filter(o=>o.st===ui.seg&&(!ui.loc||o.locs.has(ui.loc))&&(!q||o.ped.includes(q)||o.lines.some(x=>(x.ref+' '+x.des+' '+x.dir).toLowerCase().includes(q))));
+  l.sort((a,b)=>cfg.sort==='fec'?fk(a.fec).localeCompare(fk(b.fec))||a.loc.localeCompare(b.loc):cfg.sort==='ped'?a.ped-b.ped:a.loc.localeCompare(b.loc)||a.ped-b.ped);
+  view.list=l;showSvc();renderMemo();
+  $('#cnt').textContent=l.length+' pedidos · '+l.reduce((s,o)=>s+o.lines.length,0)+' líneas';
+  $('#list').innerHTML=l.length?l.map(card).join(''):'<div class="empty">'+(rows.length?'No hay pedidos en esta pestaña con estos filtros.':'Pulsa «Cargar inventario» para subir tu listado de pedidos (.xls o .xlsx).')+'</div>';
+}
+function card(o){
+  const tag=`<span class="tag t-${o.st}">${LB[o.st]}${o.st==='ok'&&o.lk?' · taquilla '+o.lk:''}${ov[o.ped]&&o.st!=='svc'?' (manual)':''}</span>`+(o.multi?`<span class="tag t-mu">${o.locs.size} ubicaciones</span>`:'');
+  const lines=o.lines.map((x,i)=>{
+    const b=mem[x.ref]?`<button class="lb" data-f="${esc(x.ref)}">Olvidar</button>`:(o.st!=='svc'&&x.st!=='no'?`<button class="lb" data-n="${esc(o.ped)}|${i}">Nunca apto</button>`:'');
+    return `<div class="l"><span class="q">${num(x.qty)}×</span><div class="d">${esc(x.des)}${o.multi?' <b>['+esc(x.dir)+']</b>':''}<div class="m">Ref. ${esc(x.ref)} · ${esc(x.why)}</div></div>${b}</div>`}).join('');
+  const btns=o.st==='svc'?'':`<span class="sp">${ov[o.ped]?`<button class="btn o" data-a="x" data-p="${esc(o.ped)}">Quitar marca</button>`:`<button class="btn g" data-a="si" data-p="${esc(o.ped)}">Forzar apto</button><button class="btn" data-a="no" data-p="${esc(o.ped)}">Descartar pedido</button>`}</span>`;
+  return `<article class="o"><div class="oh"><span class="ped">${esc(o.ped)}</span>${tag}<span class="loc">${o.multi?[...o.locs].sort().join(' · '):esc(o.loc)}</span></div><div class="ls">${lines}</div><div class="of"><span>${o.lines.length} líneas · ${num(o.units)} uds · entrega ${esc(o.fec)}${o.note?' · '+esc(o.note):''}</span>${btns}</div></article>`;
+}
+function mailHtml(l){
+  const S={ok:['#ebcd6e','#111111'],rev:['#ffffff','#111111'],no:['#454c68','#ffffff'],svc:['#7a84ad','#ffffff']},B='border-top:1px solid #cfc7dd;';
+  const n=l.reduce((s,o)=>s+o.lines.length,0);
+  return `<div style="font-family:Arial,sans-serif;color:#111111"><p style="margin:0 0 8px;color:#4d5266;font-size:13px">${l.length} pedidos · ${n} líneas</p>`+l.map(o=>{
+    const [b,c]=S[o.st],tag=LB[o.st]+(o.st==='ok'&&o.lk?' · taquilla '+o.lk:'')+(ov[o.ped]&&o.st!=='svc'?' (manual)':''),loc=o.multi?[...o.locs].sort().join(' · '):o.loc;
+    const rs=o.lines.map((x,i)=>`<tr style="background:${i%2?'#ffffff':'#ebcd6e'}"><td style="padding:7px 8px 7px 12px;font-weight:bold;vertical-align:top;width:34px">${num(x.qty)}×</td><td style="padding:7px 12px 7px 0">${esc(x.des)}${o.multi?' <b>['+esc(x.dir)+']</b>':''}<br><span style="font-size:12px;color:#444444">Ref. ${esc(x.ref)} · ${esc(x.why)}</span></td></tr>`).join('');
+    return `<table cellpadding="0" cellspacing="0" style="width:100%;max-width:640px;border:1px solid #cfc7dd;margin:0 0 12px;background:#ffffff"><tr><td bgcolor="#2e3347" style="background:#2e3347;padding:9px 12px"><table cellpadding="0" cellspacing="0" style="width:100%"><tr><td style="font-size:21px;font-weight:bold;color:#ffffff">${esc(o.ped)} <span style="font-size:12px;background:${b};color:${c};padding:2px 9px">${esc(tag)}</span></td><td align="right" style="font-size:19px;font-weight:bold;color:#ebcd6e">${esc(loc)}</td></tr></table></td></tr><tr><td style="padding:0"><table cellpadding="0" cellspacing="0" style="width:100%">${rs}</table></td></tr><tr><td style="${B}padding:8px 12px;font-size:13px;color:#4d5266">${o.lines.length} líneas · ${num(o.units)} uds · entrega ${esc(o.fec)}${o.note?' · '+esc(o.note):''}</td></tr></table>`}).join('')+'</div>';
+}
+async function richCopy(){
+  const l=view.list,h=mailHtml(l);
+  const t=l.map(o=>o.ped+' · '+LB[o.st]+(o.st==='ok'&&o.lk?' · taquilla '+o.lk:'')+' · '+(o.multi?[...o.locs].sort().join(' · '):o.loc)+'\n'+o.lines.map(x=>'  '+num(x.qty)+'× '+x.des+' (Ref. '+x.ref+')').join('\n')+'\n  '+o.lines.length+' líneas · '+num(o.units)+' uds · entrega '+o.fec).join('\n\n');
+  try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([h],{type:'text/html'}),'text/plain':new Blob([t],{type:'text/plain'})})]);return true}catch(e){}
+  try{const d=document.createElement('div');d.innerHTML=h;d.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(d);const r=document.createRange();r.selectNodeContents(d);const s=getSelection();s.removeAllRanges();s.addRange(r);const ok=document.execCommand('copy');s.removeAllRanges();d.remove();if(ok)return true}catch(e){}
+  try{await navigator.clipboard.writeText(t);return true}catch(e){}
+  const o=$('#out');o.style.display='block';o.value=t;o.focus();o.select();return false;
+}
+function fill(){
+  const ls=[...new Set(rows.map(r=>r.dir))].sort();
+  $('#loc').innerHTML='<option value="">Todas las ubicaciones</option>'+ls.map(x=>`<option>${esc(x)}</option>`).join('');
+  $('#loc').value=ui.loc;
+  $('#src').textContent=rows.length?`${svcName||'Inventario'}: ${rows.length} líneas · ${new Set(rows.map(r=>r.ped)).size} pedidos · ${ls.length} ubicaciones`:'Sin inventario cargado';
+}
+let svcName='';
+function setRows(a,name){svcName=name||'';rows=a.map(r=>({dir:String(r[0]).trim(),ped:nz(r[1]),ref:nz(r[2]),des:String(r[3]).trim(),qty:parseFloat(String(r[4]).replace(',','.'))||0,fec:String(r[5]||'').trim()})).filter(r=>r.ped&&r.dir);ui.loc='';fill();build();view()}
+const today=()=>new Date().toLocaleDateString('es-ES');
+function forget(ref){delete mem[ref];save();build();view()}
+$('#seg').onclick=e=>{const b=e.target.closest('button');if(b){ui.seg=b.dataset.seg;view()}};
+$('#q').oninput=e=>{ui.q=e.target.value.trim();view()};
+$('#loc').onchange=e=>{ui.loc=e.target.value;view()};
+$('#sort').onchange=e=>{cfg.sort=e.target.value;save();view()};
+$('#one').onchange=e=>{cfg.one=e.target.checked;save();view()};
+$('#max').onchange=e=>{cfg.max=e.target.value;save();build();view()};
+[['fill',10,100],['margin',0,50],['pad',20,600]].forEach(([k,a,z])=>{$('#'+k).onchange=e=>{const v=+e.target.value;cfg[k]=isNaN(v)||e.target.value===''?cfg[k]:Math.min(z,Math.max(a,v));e.target.value=cfg[k];save();build();view()}});
+$('#kw').onchange=e=>{cfg.kw=e.target.value;save();build();view()};
+$('#sort').value=cfg.sort;$('#one').checked=cfg.one;$('#max').value=cfg.max;$('#fill').value=cfg.fill;$('#margin').value=cfg.margin;$('#pad').value=cfg.pad;$('#kw').value=cfg.kw;
+$('#list').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.a){if(d.a==='x')delete ov[d.p];else ov[d.p]=d.a;save();build();view()}
+  else if(d.n){const [p,i]=d.n.split('|'),o=orders.find(z=>z.ped===p),x=o&&o.lines[+i];if(x){mem[x.ref]={d:x.des,at:today()};save();build();view()}}
+  else if(d.f)forget(d.f);
+};
+$('#memo').onclick=e=>{const b=e.target.closest('[data-f]');if(b)forget(b.dataset.f)};
+$('#copy').onclick=async()=>{if(await richCopy()){$('#copy').textContent='Copiado';setTimeout(()=>$('#copy').textContent='Copiar lista',1500)}};
+$('#file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+    const a=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
+    const h=a.findIndex(r=>r.some(c=>/N[ºo°]\s*Ped/i.test(String(c))));
+    if(h<0)throw new Error('No encuentro la fila de cabecera con Nº Ped');
+    const H=a[h].map(c=>String(c).trim().toLowerCase()),ix=n=>H.findIndex(c=>c.startsWith(n));
+    const c=[ix('direcc'),ix('nº ped'),ix('ref'),ix('designa'),ix('ctd'),ix('fecha')];
+    if(c.slice(0,4).some(i=>i<0))throw new Error('Faltan columnas: Dirección, Nº Ped, Ref. o Designación');
+    const rr=a.slice(h+1).map(r=>c.map(i=>i<0?'':r[i])),at=today(),name=f.name+' · cargado '+at;
+    setRows(rr,name);
+    try{localStorage.setItem('lk_data',JSON.stringify({name,rows:rr}))}catch(x){}
+  }catch(err){alert('No se pudo leer el archivo: '+err.message)}
+  e.target.value='';
+};
+$('#fsrv').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+    const m=loadSvc(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''}));
+    if(!m.size)throw new Error('No encuentro ningún Nº pedido en el archivo');
+    svc=m;svcMeta={name:f.name,at:today()};
+    try{localStorage.setItem('lk_svc',JSON.stringify({name:svcMeta.name,at:svcMeta.at,items:[...m].map(([p,s])=>[p,[...s]])}))}catch(x){}
+    build();view();
+  }catch(err){alert('No se pudo leer el archivo de servicios: '+err.message)}
+  e.target.value='';
+};
+try{const z=JSON.parse(localStorage.getItem('lk_svc')||'null');if(z&&z.items){svc=new Map(z.items.map(([p,s])=>[p,new Set(s)]));svcMeta={name:z.name,at:z.at}}}catch(e){}
+let st=null;try{st=JSON.parse(localStorage.getItem('lk_data')||'null')}catch(e){}
+if(st&&st.rows&&st.rows.length)setRows(st.rows,st.name);else setRows(DATA,DATA.length?'Inventario de ejemplo':'');
+</script></body></html>

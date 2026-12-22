@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Herramientas de tienda</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f4f6f9;color:#253342;display:flex;flex-direction:column}
+nav{background:#1b2632;border-bottom:4px solid #e5c158;display:flex;gap:6px;padding:8px;overflow-x:auto;flex:none}
+nav a{color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:10px 14px;border-radius:8px;white-space:nowrap}
+nav a[aria-current]{background:#e5c158;color:#1b2632}
+a:focus-visible{outline:3px solid #e5c158;outline-offset:2px}
+main{flex:1;position:relative;min-height:0}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#home{height:100%;overflow:auto;padding:28px 16px;max-width:640px;margin:auto}
+h1{font-size:26px;margin-bottom:20px}
+#home a{display:block;background:#253342;color:#fff;text-decoration:none;border-left:10px solid #e5c158;border-radius:10px;padding:20px;margin-bottom:12px}
+#home strong{display:block;font-size:19px;color:#e5c158;margin-bottom:4px}
+[hidden]{display:none!important}
+</style></head><body>
+<nav>
+<a href="#inicio">Inicio</a>
+<a href="#libera">Libera</a>
+<a href="#locker">Locker</a>
+<a href="#proveedor">Proveedor directo</a>
+</nav>
+<main>
+<div id="home">
+<h1>Herramientas de tienda</h1>
+<a href="#libera"><strong>Libera</strong>Plan semanal para reducir el stock de reserva</a>
+<a href="#locker"><strong>Pedidos para locker</strong>Qué pedidos caben en las taquillas</a>
+<a href="#proveedor"><strong>Proveedor directo</strong>Seguimiento de pedidos vivos y avisos al equipo</a>
+</div>
+</main>
+<script>
+const apps={libera:'libera.html',locker:'locker.html',proveedor:'proveedor.html'};
+const frames={};
+function show(){
+  const k=apps[location.hash.slice(1)]?location.hash.slice(1):'inicio';
+  if(apps[k]&&!frames[k]){
+    const f=document.createElement('iframe');
+    f.src=apps[k];f.title=k;f.allow='clipboard-write';
+    document.querySelector('main').appendChild(f);frames[k]=f;
+  }
+  for(const n in frames)frames[n].hidden=n!==k;
+  document.getElementById('home').hidden=k!=='inicio';
+  document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+}
+addEventListener('hashchange',show);show();
+</script>
+</body></html>
