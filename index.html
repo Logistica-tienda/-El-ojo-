@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>LEA-Tu copiloto de tienda</title>
+<title>LEA · Tu copiloto de tienda</title>
 <style>
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
@@ -13,25 +13,35 @@ nav a[aria-current]{background:#e5c158;color:#1b2632}
 a:focus-visible{outline:3px solid #e5c158;outline-offset:2px}
 main{flex:1;position:relative;min-height:0}
 iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-#home{height:100%;overflow:auto;padding:28px 16px;max-width:640px;margin:auto}
-h1{font-size:26px;margin-bottom:20px}
-#home a{display:block;background:#253342;color:#fff;text-decoration:none;border-left:10px solid #e5c158;border-radius:10px;padding:20px;margin-bottom:12px}
-#home strong{display:block;font-size:19px;color:#e5c158;margin-bottom:4px}
+nav a{transition:transform .2s}
+nav a:hover{transform:scale(1.08)}
+#home{height:100%;overflow:auto;background:#1b2632;color:#fff;padding:32px 20px;text-align:center}
+.wrap{max-width:520px;margin:auto}
+h1{font-size:clamp(96px,32vw,170px);font-weight:900;line-height:1;letter-spacing:.04em;color:#e5c158}
+.lema{font-size:22px;font-weight:600;margin:8px 0 32px}
+#home a{display:block;text-decoration:none;color:#fff;background:#253342;border:2px solid #3d5066;border-radius:14px;padding:16px;margin-bottom:14px;transition:transform .2s,border-color .2s,box-shadow .2s}
+#home a:hover,#home a:focus-visible{transform:scale(1.06);border-color:#e5c158;box-shadow:0 10px 28px #0008}
+#home a:active{transform:scale(.97)}
+#home strong{display:block;font-size:26px}
+#home strong b{color:#e5c158;font-size:40px;font-weight:900}
+#home span{font-size:14px;color:#cbd5e1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 [hidden]{display:none!important}
 </style></head><body>
 <nav>
 <a href="#inicio">Inicio</a>
 <a href="#libera">Libera</a>
 <a href="#locker">Encaja</a>
-<a href="#proveedor">Anticipate</a>
+<a href="#proveedor">Anticipa</a>
 </nav>
 <main>
-<div id="home">
-<h1>L.E.A-Tu copiloto de tienda</h1>
-<a href="#libera"><strong>LIBERA</strong>Plan semanal para reducir el stock de reserva</a>
-<a href="#locker"><strong>ENCAJA</strong>Qué pedidos caben en las taquillas</a>
-<a href="#proveedor"><strong>ANTICIPATE</strong>Seguimiento de pedidos vivos y avisos al equipo</a>
-</div>
+<div id="home"><div class="wrap">
+<h1>LEA</h1>
+<p class="lema">Tu copiloto de tienda</p>
+<a href="#libera"><strong><b>L</b>ibera</strong><span>Plan semanal para reducir el stock de reserva</span></a>
+<a href="#locker"><strong><b>E</b>ncaja</strong><span>Qué pedidos caben en las taquillas</span></a>
+<a href="#proveedor"><strong><b>A</b>nticipa</strong><span>Pedidos vivos de proveedor directo</span></a>
+</div></div>
 </main>
 <script>
 const apps={libera:'libera.html',locker:'locker.html',proveedor:'proveedor.html'};

@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Libera · San Pedro</title>
-<meta name="claude:search" content="Libera: herramienta para reducir el stock de reserva de una tienda: carga el informe semanal de rotación, genera un plan semanal de referencias con exceso por sección y permite marcarlas como trabajadas. Un segundo archivo de ubicaciones separa el stock entre altillo y logística. Una pestaña inicial explica de dónde sale cada archivo, con enlaces a Power BI y botones de carga. Se puede filtrar por gama de producto. Un botón copia la lista filtrada con formato visual para pegarla en un correo. Genera emails para los jefes y muestra el progreso. Aspecto oscuro con acentos dorados y tipografía condensada, parecido a un panel de tareas o inventario.">
+<meta name="claude:search" content="Libera: herramienta para reducir el stock de reserva de una tienda: carga el informe semanal de rotación, genera un plan semanal de referencias con exceso por sección y permite marcarlas como trabajadas. Un segundo archivo de ubicaciones separa el stock entre altillo y logística. Una pestaña inicial explica de dónde sale cada archivo, con enlaces a Power BI y botones de carga. Un botón copia la lista filtrada con formato visual para pegarla en un correo. Genera emails para los jefes y muestra el progreso. Aspecto oscuro con acentos dorados y tipografía condensada, parecido a un panel de tareas o inventario.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Barlow+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <style>
@@ -71,8 +71,8 @@ h2{font:800 20px/1.1 "Barlow Condensed","Barlow Semi Condensed",sans-serif;text-
 <script>
 const $=s=>document.querySelector(s);
 const ls={g(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast("No se pudo guardar en este navegador")}}};
-const DEF={perSec:5,cool:28,snooze:30,minEx:25,mAt:1.5,mAlto:3,mRup:0.3,objDef:60,zona:"",gama:""};
-const S={tab:"ley",data:ls.g("rs_data",null),work:ls.g("rs_work",{}),plans:ls.g("rs_plans",{}),log:ls.g("rs_log",[]),hist:ls.g("rs_hist",[]),loc:ls.g("rs_loc",null),set:Object.assign({},DEF,ls.g("rs_set",{})),f:{q:"",sec:"",est:"",zn:"",gm:"",lim:50},sh:null,mail:null,rst:false,items:[],by:new Map()};
+const DEF={perSec:5,cool:28,snooze:30,minEx:25,mAt:1.5,mAlto:3,mRup:0.3,objDef:60,zona:""};
+const S={tab:"ley",data:ls.g("rs_data",null),work:ls.g("rs_work",{}),plans:ls.g("rs_plans",{}),log:ls.g("rs_log",[]),hist:ls.g("rs_hist",[]),loc:ls.g("rs_loc",null),set:Object.assign({},DEF,ls.g("rs_set",{})),f:{q:"",sec:"",est:"",zn:"",lim:50},sh:null,mail:null,rst:false,items:[],by:new Map()};
 const save=k=>ls.s("rs_"+k,S[k]);
 const ymd=(d=new Date())=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const addD=(s,n)=>{const d=new Date(s+"T12:00:00");d.setDate(d.getDate()+n);return ymd(d)};
@@ -82,10 +82,6 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",
 const CL={"Crítico":"crit","Alto":"alto","Atención":"aten","OK":"ok","Ruptura":"rup","Sin ventas":"sin"};
 const SUG={"Crítico":"Frenar reposición, promoción o liquidación; valorar devolución.","Alto":"Frenar reposición y reubicar o promocionar.","Atención":"Vigilar y ajustar pedido mínimo.","Sin ventas":"Liquidar, devolver al proveedor o dar de baja."};
 const ACTS=["Promoción / oferta","Mejor ubicación","Devolución a proveedor","Liquidación / outlet","Traspaso a otra tienda","Frenar reposición","Verificar stock real","Otra"];
-const hasGama=()=>S.items.some(x=>x.gama);
-const gamas=()=>[...new Set(S.items.map(x=>x.gama).filter(Boolean))].sort();
-const gmOk=(x,g)=>!g||(g==="!M"?!!x.gama&&x.gama!=="M":x.gama===g);
-const gamaOk=x=>!S.set.gama||!hasGama()||(S.set.gama==="m"?x.gama==="M":!!x.gama&&x.gama!=="M");
 const nc=s=>String(s==null?"":s).trim().replace(/^0+/,"");
 const zoneOk=x=>!S.set.zona||!S.loc||!!(x.L&&(S.set.zona==="alt"?x.L[0]>0:x.L[2]>0));
 const zex=x=>S.loc&&S.set.zona==="alt"?x.exA:S.loc&&S.set.zona==="log"?x.exL:x.ex;
@@ -97,7 +93,6 @@ function zline(x){if(!S.loc)return"";if(!x.L)return `<div class="zl"><span class
 function locDetail(x){if(!S.loc)return"";if(!x.L)return `<p class="mu">📍 Esta referencia no aparece en el archivo de ubicaciones.</p>`;
   const li=(t,a)=>a.length?`<p style="margin:8px 0 2px"><b>${t}</b></p>`+a.map(z=>`<p class="mu" style="margin:0">${esc(z[0])} — ${nf.format(z[1])} uds</p>`).join(""):"";
   return `<div style="margin:6px 0 10px">${li("🏬 Altillo",x.L[4])+li("📦 Logística",x.L[5])}</div>`}
-function gbar(){if(!hasGama())return"";return `<div class="chips">${[["","Todas las gamas"],["m","Gama M"],["nm","Fuera de M"]].map(z=>`<button class="chip ${(S.set.gama||"")===z[0]?"on":""}" data-a="gama" data-v="${z[0]}">${z[1]}</button>`).join("")}</div>`}
 function zbar(act){if(!S.loc)return"";let a=0,l=0;act.forEach(e=>{const x=S.by.get(e.c);if(x){a+=x.exA;l+=x.exL}});
   return `<div class="chips">${[["","Todas"],["log","📦 Logística"],["alt","🏬 Altillo"]].map(z=>`<button class="chip ${(S.set.zona||"")===z[0]?"on":""}" data-a="zona" data-v="${z[0]}">${z[1]}</button>`).join("")}</div><p class="mu" style="margin:0 0 8px">Exceso del plan: 🏬 Altillo ${eur(a)} · 📦 Logística ${eur(l)}</p>`}
 async function loadLoc(f){try{
@@ -125,7 +120,7 @@ function compute(){const s=S.set;S.items=(S.data?S.data.rows:[]).map(r=>{
   const obj=r[6]>0?r[6]:s.objDef,rot=r[4];let est,ex=0,cov=null;
   if(r[9]==1)est="Ruptura";else if(rot==null){est="Sin ventas";ex=r[3]}
   else{cov=rot/obj;est=rot<=obj*s.mRup?"Ruptura":rot<=obj?"OK":rot<=obj*s.mAt?"Atención":rot<=obj*s.mAlto?"Alto":"Crítico";if(rot>obj)ex=r[3]*(1-obj/rot)}
-  const i=r[0].indexOf("-");return{code:i>0?r[0].slice(0,i):r[0],name:i>0?r[0].slice(i+1):r[0],sec:r[1],sub:r[2],stock:r[3],rot,obj,uds:r[7],udsNo:r[8],gama:r[10]||"",est,ex,cov}});
+  const i=r[0].indexOf("-");return{code:i>0?r[0].slice(0,i):r[0],name:i>0?r[0].slice(i+1):r[0],sec:r[1],sub:r[2],stock:r[3],rot,obj,uds:r[7],udsNo:r[8],est,ex,cov}});
   S.items.forEach(x=>{const L=S.loc?S.loc.m[nc(x.code)]||null:undefined;x.L=L;
     if(L){const t=L[1]+L[3],sa=t>0?L[1]/t:(L[0]+L[2]>0?L[0]/(L[0]+L[2]):0);x.exA=x.ex*sa;x.exL=x.ex-x.exA;x.z=L[0]>0&&L[2]>0?"ambas":L[0]>0?"alt":"log"}
     else{x.exA=0;x.exL=0;x.z=S.loc?"sin":""}});
@@ -134,7 +129,7 @@ function compute(){const s=S.set;S.items=(S.data?S.data.rows:[]).map(r=>{
 const mon=(d=new Date())=>{const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return ymd(x)};
 const fd=s=>s.slice(8,10)+"/"+s.slice(5,7);
 function pick(n,exc,sec){const t=ymd(),s=S.set,cnt={},out=[];
-  S.items.filter(x=>{const w=S.work[x.code];return zoneOk(x)&&gamaOk(x)&&zex(x)>=s.minEx&&x.est!=="OK"&&x.est!=="Ruptura"&&!exc.has(x.code)&&(!sec||x.sec===sec)&&(!w||(w.st!=="descartada"&&!(w.until&&w.until>t)))}).sort((a,b)=>zex(b)-zex(a))
+  S.items.filter(x=>{const w=S.work[x.code];return zoneOk(x)&&zex(x)>=s.minEx&&x.est!=="OK"&&x.est!=="Ruptura"&&!exc.has(x.code)&&(!sec||x.sec===sec)&&(!w||(w.st!=="descartada"&&!(w.until&&w.until>t)))}).sort((a,b)=>zex(b)-zex(a))
    .forEach(x=>{if((cnt[x.sec]||0)<n){cnt[x.sec]=(cnt[x.sec]||0)+1;out.push(x.code)}});return out}
 function fill(p){const ex=new Set(p.map(e=>e.c)),cnt={};p.forEach(e=>{const x=S.by.get(e.c);if(x&&e.st!=="z"&&e.st!=="d")cnt[x.sec]=(cnt[x.sec]||0)+1});
   [...new Set(S.items.map(x=>x.sec))].forEach(sec=>{const need=S.set.perSec-(cnt[sec]||0);if(need>0)pick(need,ex,sec).forEach(c=>{ex.add(c);p.push({c,st:"p"})})})}
@@ -160,8 +155,8 @@ async function loadFile(f){try{
   let foot="";const out=[];
   for(let i=h+1;i<rows.length;i++){const r=rows[i];if(!r)continue;const a=r[c["articulo"]];
     if(typeof a==="string"&&a.indexOf("Filtros aplicados")===0){foot=a;continue}
-    const sec=r[c["seccion"]];if(!a||!sec||a==="Total")continue;const g=k=>num(r[c[k]]);const gm=c["gama"]!=null?String(r[c["gama"]]==null?"":r[c["gama"]]).trim().toUpperCase().replace(/^GAMA */,""):"";
-    out.push([String(a),String(sec),String(r[c["subseccion"]]||""),g("stock sie interno")||0,g("rotacion"),g("rotacion real"),g("obj. rotacion"),g("uds sie")||0,g("uds no sie")||0,g("ref rupturas"),gm])}
+    const sec=r[c["seccion"]];if(!a||!sec||a==="Total")continue;const g=k=>num(r[c[k]]);
+    out.push([String(a),String(sec),String(r[c["subseccion"]]||""),g("stock sie interno")||0,g("rotacion"),g("rotacion real"),g("obj. rotacion"),g("uds sie")||0,g("uds no sie")||0,g("ref rupturas")])}
   if(!out.length)throw new Error("El archivo no tiene referencias");
   const m=foot.match(/Tienda es\s*([^\n\\]+)/);
   S.data={rows:out,file:f.name,at:new Date().toISOString(),store:m?m[1].trim():""};save("data");compute();
@@ -171,7 +166,7 @@ async function loadFile(f){try{
 
 function card(x,st){const w=st&&st!=="p",e=CL[x.est];
   return `<article class="card ${w?"done":""}" data-a="open" data-c="${esc(x.code)}"><div class="r1"><span class="bd e-${e}">${x.est}</span><b>${eur(x.ex)} <span class="mu">de exceso</span></b></div>
-  <h3>${esc(x.name)}</h3><p class="mu">${esc(x.code)} · ${esc(x.sec)} › ${esc(x.sub)}${x.gama?" · Gama "+esc(x.gama):""}</p>
+  <h3>${esc(x.name)}</h3><p class="mu">${esc(x.code)} · ${esc(x.sec)} › ${esc(x.sub)}</p>
   <div class="kv"><span>Stock <b>${eur(x.stock)}</b></span><span>Rotación <b>${x.rot==null?"sin ventas":nf.format(x.rot)+" d"}</b> (obj. ${nf.format(x.obj)})</span><span>Uds <b>${nf.format(x.uds)}</b> / no SIE <b>${nf.format(x.udsNo)}</b></span></div>${zline(x)}
   ${w?`<p class="sug">${st==="h"?"✓ Trabajada":st==="z"?"Pospuesta":"Descartada"}${S.work[x.code]&&S.work[x.code].acts.length?": "+esc(S.work[x.code].acts.join(", ")):""} · <a href="#" data-a="reopen" data-c="${esc(x.code)}">Reabrir</a></p>`:`<p class="sug">${SUG[x.est]||""}</p>`}</article>`}
 
@@ -181,20 +176,20 @@ function vHoy(){if(!S.items.length)return empty();
   const act=p.filter(e=>e.st==="p"||e.st==="h"),d=act.filter(e=>e.st==="h").length;
   const secs=Object.keys(by).sort((a,b)=>sm(by[b].filter(q=>q[1]==="p"||q[1]==="h"))-sm(by[a].filter(q=>q[1]==="p"||q[1]==="h")));
   return `<div class="panel"><div class="r1"><b>Semana del ${fd(k)} al ${fd(addD(k,6))}</b><span class="mu">${d} de ${act.length} trabajadas</span></div><div class="bar"><i style="width:${act.length?d/act.length*100:0}%"></i></div>
-  ${zbar(act)}${gbar()}<div class="btns"><button data-a="mail" data-v="">✉️ Email de todas las secciones</button><button class="g" data-a="regen">Regenerar pendientes</button></div></div>`+
+  ${zbar(act)}<div class="btns"><button data-a="mail" data-v="">✉️ Email de todas las secciones</button><button class="g" data-a="regen">Regenerar pendientes</button></div></div>`+
   secs.map(s=>{const a=by[s].sort((x,y)=>(x[1]==="z"||x[1]==="d")-(y[1]==="z"||y[1]==="d")),v=a.filter(q=>q[1]==="p"||q[1]==="h");
    return `<div class="r1" style="margin-top:14px"><div><b>${esc(s)}</b><p class="mu">${v.filter(q=>q[1]==="h").length}/${v.length} trabajadas · exceso ${eur(sm(v))}</p></div><div class="btns" style="flex:none"><button class="g" data-a="mail" data-v="${esc(s)}">✉️ Email</button><button class="g" data-a="add1" data-v="${esc(s)}">+1</button></div></div>`+a.map(q=>card(q[0],q[1])).join("")}).join("")}
 
 function empty(){return `<div class="empty"><p style="font-size:40px;margin:0">📦</p><h2>Carga el informe semanal</h2><p>Descarga el archivo de la compañía (Performance stock) y pulsa el botón. Se guarda en este dispositivo.</p><button data-a="load">Cargar informe</button></div>`}
 
-function listArr(){const f=S.f,q=f.q.toLowerCase();return S.items.filter(x=>(!f.sec||x.sec===f.sec)&&(!f.est||x.est===f.est)&&(!f.gm||gmOk(x,f.gm))&&(!f.zn||x.z===({alt:"alt",log:"log",amb:"ambas",sin:"sin"})[f.zn])&&(!q||(x.name+" "+x.code).toLowerCase().indexOf(q)>=0)).sort((a,b)=>b.ex-a.ex||b.stock-a.stock)}
+function listArr(){const f=S.f,q=f.q.toLowerCase();return S.items.filter(x=>(!f.sec||x.sec===f.sec)&&(!f.est||x.est===f.est)&&(!f.zn||x.z===({alt:"alt",log:"log",amb:"ambas",sin:"sin"})[f.zn])&&(!q||(x.name+" "+x.code).toLowerCase().indexOf(q)>=0)).sort((a,b)=>b.ex-a.ex||b.stock-a.stock)}
 function copyRich(html,text,msg){
   const ok=()=>toast(msg),fb=()=>{const d=document.createElement("div");d.style.cssText="position:fixed;left:-9999px;top:0;background:#fff";d.innerHTML=html;document.body.appendChild(d);const r=document.createRange();r.selectNodeContents(d);const s=getSelection();s.removeAllRanges();s.addRange(r);let g=false;try{g=document.execCommand("copy")}catch(e){}s.removeAllRanges();d.remove();g?ok():toast("No se pudo copiar: prueba desde otro navegador")};
   if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write)navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([html],{type:"text/html"}),"text/plain":new Blob([text],{type:"text/plain"})})]).then(ok).catch(fb);else fb()}
 function listCopy(a){
   const f=S.f,k=ymd(),sum=(l,p)=>l.reduce((s,x)=>s+x[p],0),NL=String.fromCharCode(10),TB=String.fromCharCode(9);
   const ZN={alt:"Solo altillo",log:"Solo logística",amb:"Ambas zonas",sin:"Sin ubicación"};
-  const desc=[f.sec||"Todas las secciones",f.est||"Todos los estados"].concat(f.zn?[ZN[f.zn]]:[],f.gm?[f.gm==="!M"?"Fuera de gama M":"Gama "+f.gm]:[],f.q?["Búsqueda: "+f.q]:[]).join(" · ");
+  const desc=[f.sec||"Todas las secciones",f.est||"Todos los estados"].concat(f.zn?[ZN[f.zn]]:[],f.q?["Búsqueda: "+f.q]:[]).join(" · ");
   const tiles=[[eur(sum(a,"ex")),"Exceso a reducir","#f0c068"],[nf.format(a.length),"Referencias","#ffffff"],[nf.format(a.filter(x=>x.est==="Sin ventas"||x.est==="Crítico").length),"Sin ventas / críticas","#ffffff"]];
   if(S.loc)tiles.push([eur(sum(a,"exA")),"🏬 Exceso altillo","#f0c068"],[eur(sum(a,"exL")),"📦 Exceso logística","#f0c068"]);
   const w=Math.floor(100/tiles.length);
@@ -206,16 +201,16 @@ function listCopy(a){
 <table width="100%" cellpadding="0" cellspacing="8" style="margin-top:6px"><tr>${tiles.map(kp).join("")}</tr></table>
 <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-top:8px"><tr>${th("Referencia")}${th("Estado")}${th("Rotación")}${th("Exceso")}${S.loc?th("Ubicación"):""}${th("Acción sugerida")}</tr>`;
   a.forEach((x,i)=>{const c=BC[x.est]||BC["Atención"],bg=i%2?"background:#f7f5ec;":"";
-    o+=`<tr><td style="${td}${bg}"><b>${esc(x.name)}</b><br><span style="color:#667085;font-size:11px">${esc(x.code)} · ${esc(x.sec)} · ${esc(x.sub)}${x.gama?" · Gama "+esc(x.gama):""} · Stock ${eur(x.stock)}</span></td><td style="${td}${bg}"><span style="background:${c[0]};color:${c[1]};font-weight:bold;font-size:11px;padding:3px 8px;border-radius:10px;white-space:nowrap">${x.est.toUpperCase()}</span></td><td style="${td}${bg}white-space:nowrap">${x.rot==null?"Sin ventas":nf.format(x.rot)+" d"}<br><span style="color:#667085;font-size:11px">obj. ${nf.format(x.obj)}</span></td><td style="${td}${bg}color:#b4530a;font-weight:bold;white-space:nowrap">${eur(x.ex)}</td>${S.loc?`<td style="${td}${bg}">${esc(locTxt(x))}</td>`:""}<td style="${td}${bg}">${SUG[x.est]||""}</td></tr>`});
+    o+=`<tr><td style="${td}${bg}"><b>${esc(x.name)}</b><br><span style="color:#667085;font-size:11px">${esc(x.code)} · ${esc(x.sec)} · ${esc(x.sub)} · Stock ${eur(x.stock)}</span></td><td style="${td}${bg}"><span style="background:${c[0]};color:${c[1]};font-weight:bold;font-size:11px;padding:3px 8px;border-radius:10px;white-space:nowrap">${x.est.toUpperCase()}</span></td><td style="${td}${bg}white-space:nowrap">${x.rot==null?"Sin ventas":nf.format(x.rot)+" d"}<br><span style="color:#667085;font-size:11px">obj. ${nf.format(x.obj)}</span></td><td style="${td}${bg}color:#b4530a;font-weight:bold;white-space:nowrap">${eur(x.ex)}</td>${S.loc?`<td style="${td}${bg}">${esc(locTxt(x))}</td>`:""}<td style="${td}${bg}">${SUG[x.est]||""}</td></tr>`});
   o+=`</table><p style="font-size:11px;color:#98a2b3;margin:12px 8px">Rotación = días de cobertura de stock. Exceso = stock por encima del objetivo de rotación.</p></div>`;
-  const hd=["Código","Referencia","Sección","Gama","Estado","Rotación (d)","Objetivo (d)","Stock €","Exceso €"].concat(S.loc?["Ubicación"]:[]);
-  const tx=[hd.join(TB)].concat(a.map(x=>[x.code,x.name,x.sec,x.gama||"",x.est,x.rot==null?"Sin ventas":x.rot,x.obj,Math.round(x.stock),Math.round(x.ex)].concat(S.loc?[locTxt(x)]:[]).join(TB))).join(NL);
+  const hd=["Código","Referencia","Sección","Estado","Rotación (d)","Objetivo (d)","Stock €","Exceso €"].concat(S.loc?["Ubicación"]:[]);
+  const tx=[hd.join(TB)].concat(a.map(x=>[x.code,x.name,x.sec,x.est,x.rot==null?"Sin ventas":x.rot,x.obj,Math.round(x.stock),Math.round(x.ex)].concat(S.loc?[locTxt(x)]:[]).join(TB))).join(NL);
   return{html:o,text:tx}}
 function listRows(){const f=S.f,a=listArr();
-  return `<div class="btns" style="margin-bottom:8px"><button data-a="copylist">📋 Copiar lista (${nf.format(a.length)})</button></div><p class="mu">${nf.format(a.length)} referencias · exceso ${eur(a.reduce((s,x)=>s+x.ex,0))}${S.loc?` (🏬 ${eur(a.reduce((s,x)=>s+x.exA,0))} · 📦 ${eur(a.reduce((s,x)=>s+x.exL,0))})`:""}${hasGama()?` · Gama M ${eur(a.filter(x=>x.gama==="M").reduce((s,x)=>s+x.ex,0))} · Fuera de M ${eur(a.filter(x=>x.gama&&x.gama!=="M").reduce((s,x)=>s+x.ex,0))}`:""}</p>`+a.slice(0,f.lim).map(x=>{const w=S.work[x.code];return card(x,w&&w.until&&w.until>ymd()?"h":"p")}).join("")+(a.length>f.lim?`<button class="g" style="width:100%" data-a="lim">Ver más</button>`:"")}
+  return `<div class="btns" style="margin-bottom:8px"><button data-a="copylist">📋 Copiar lista (${nf.format(a.length)})</button></div><p class="mu">${nf.format(a.length)} referencias · exceso ${eur(a.reduce((s,x)=>s+x.ex,0))}${S.loc?` (🏬 ${eur(a.reduce((s,x)=>s+x.exA,0))} · 📦 ${eur(a.reduce((s,x)=>s+x.exL,0))})`:""}</p>`+a.slice(0,f.lim).map(x=>{const w=S.work[x.code];return card(x,w&&w.until&&w.until>ymd()?"h":"p")}).join("")+(a.length>f.lim?`<button class="g" style="width:100%" data-a="lim">Ver más</button>`:"")}
 function vLista(){if(!S.items.length)return empty();const secs=[...new Set(S.items.map(x=>x.sec))].sort();
   return `<div class="panel"><input id="q" placeholder="Buscar nombre o código" value="${esc(S.f.q)}"><select id="sc" style="margin-top:8px"><option value="">Todas las secciones</option>${secs.map(s=>`<option ${s===S.f.sec?"selected":""}>${esc(s)}</option>`).join("")}</select>
-  <div class="chips">${["","Sin ventas","Crítico","Alto","Atención","Ruptura"].map(e=>`<button class="chip ${S.f.est===e?"on":""}" data-a="est" data-v="${e}">${e||"Todos"}</button>`).join("")}</div>${S.loc?`<div class="chips">${[["","Todas las zonas"],["alt","🏬 Solo altillo"],["log","📦 Solo logística"],["amb","Ambas"],["sin","Sin ubicación"]].map(z=>`<button class="chip ${S.f.zn===z[0]?"on":""}" data-a="zn" data-v="${z[0]}">${z[1]}</button>`).join("")}</div>`:""}${hasGama()?`<div class="chips">${[["","Todas las gamas"],["M","Gama M"],["!M","Fuera de M"]].concat(gamas().filter(g=>g!=="M").map(g=>[g,"Gama "+g])).map(z=>`<button class="chip ${S.f.gm===z[0]?"on":""}" data-a="gm" data-v="${esc(z[0])}">${z[1]}</button>`).join("")}</div>`:""}</div><div id="lr">${listRows()}</div>`}
+  <div class="chips">${["","Sin ventas","Crítico","Alto","Atención","Ruptura"].map(e=>`<button class="chip ${S.f.est===e?"on":""}" data-a="est" data-v="${e}">${e||"Todos"}</button>`).join("")}</div>${S.loc?`<div class="chips">${[["","Todas las zonas"],["alt","🏬 Solo altillo"],["log","📦 Solo logística"],["amb","Ambas"],["sin","Sin ubicación"]].map(z=>`<button class="chip ${S.f.zn===z[0]?"on":""}" data-a="zn" data-v="${z[0]}">${z[1]}</button>`).join("")}</div>`:""}</div><div id="lr">${listRows()}</div>`}
 
 function vProg(){const t=ymd(),w7=addD(t,-6),h=S.log.filter(l=>l.st==="hecho"),u=new Set(h.map(l=>l.c));
   const lib=Object.entries(S.work).filter(([c,w])=>w.st==="hecho"&&S.by.has(c)).reduce((s,[c,w])=>s+(w.stockAt-S.by.get(c).stock),0);
@@ -231,8 +226,6 @@ function vLey(){const fdm=d=>d.slice(8,10)+"/"+d.slice(5,7)+"/"+d.slice(0,4),lk=
   return `<h2 style="margin-top:4px">De dónde sale cada dato</h2><p class="mu" style="margin-bottom:10px">Obtén cada archivo en su informe de Power BI y cárgalo aquí. El orden no importa: la app los enlaza por código de producto.</p>`+
   box(1,"Informe de rotación",!!S.data,S.data?esc(S.data.file)+" · "+nf.format(S.data.rows.length)+" referencias · cargado "+fdm(S.data.at):"Aún no cargado","Referencias con stock, rotación y objetivo. De aquí salen los estados y el exceso a reducir.",LK_ROT,"Cargar informe","load")+
   box(2,"Ubicaciones",!!S.loc,S.loc?esc(S.loc.file)+" · "+nf.format(Object.keys(S.loc.m).length)+" referencias · cargado "+fdm(S.loc.at):"Aún no cargado","Código de producto y ubicación de cada referencia. Las que llevan ALT están en los altillos de tienda y el resto en logística.",LK_LOC,"Cargar ubicaciones","loadloc")+
-  (S.data&&!hasGama()?`<p class="mu">⚠️ Este informe no trae la columna Gama, o se cargó antes de esta versión. Vuelve a cargarlo para poder filtrar por gama.</p>`:"")+
-  (hasGama()?`<div class="card"><b>Gamas</b><p class="mu" style="margin:6px 0">Gama M: representación física obligatoria en tienda. Cualquier otra gama (A, B, K, P…) no debería estar en un formato compact: usa «Fuera de M» en Semana o en Lista para priorizar su reducción sin perder de vista el total.</p></div>`:"")+
   (S.data&&S.loc?`<p class="mu">🔗 ${nf.format(lk)} de ${nf.format(S.items.length)} referencias del informe tienen ubicación.</p>`:"")}
 function vSet(){const s=S.set,row=(k,l)=>`<label class="s">${l}<input type="number" step="any" inputmode="decimal" data-s="${k}" value="${s[k]}"></label>`;
   return `<div class="card"><b>Plan semanal</b>${row("perSec","Referencias por sección a la semana")}${row("minEx","Exceso mínimo (€)")}${row("cool","Días sin reaparecer tras trabajarla (28 = 4 semanas)")}${row("snooze","Días al posponer")}</div>
@@ -301,8 +294,6 @@ document.addEventListener("click",ev=>{const el=ev.target.closest("[data-a]");if
     const fb=()=>{const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);try{document.execCommand("copy")?ok():toast("Selecciona el email y cópialo")}catch(e){toast("Selecciona el email y cópialo")}};
     if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write)navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([el.innerHTML],{type:"text/html"}),"text/plain":new Blob([el.innerText],{type:"text/plain"})})]).then(ok).catch(fb);else fb();return}
   if(a==="copylist"){const a2=listArr();if(!a2.length)return toast("No hay referencias para copiar");const r=listCopy(a2);return copyRich(r.html,r.text,nf.format(a2.length)+" referencias copiadas: pégalas en el correo")}
-  if(a==="gm"){S.f.gm=v;S.f.lim=50;return render()}
-  if(a==="gama"){S.set.gama=v;save("set");const keep=plan().filter(e=>e.st!=="p");S.plans[mon()]=keep;fill(keep);save("plans");return render()}
   if(a==="est"){S.f.est=v;S.f.lim=50;return render()}
   if(a==="zn"){S.f.zn=v;S.f.lim=50;return render()}
   if(a==="loadloc")return $("#fl2").click();
