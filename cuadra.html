@@ -1,0 +1,62 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cuadra · Litigios proveedores</title><link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;700&family=Barlow+Condensed:wght@800&display=swap" rel="stylesheet">
+<meta name="claude:search" content="Herramienta para leer la foto de un análisis de diferencias valoración-factura, revisar referencia, cantidad y precio de cada línea y copiar la secuencia con Enter para un sistema de back office.">
+<style>
+:root{--bg:#10233f;--card:#1a3157;--ink:#fff;--mut:#b9c6dd;--line:#34507d;--acc:#f0c068;--on:#23262f;--bad:#7a4a12;color-scheme:dark}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px "Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif}main{max-width:640px;margin:auto;padding:14px}
+header{background:#0a182e;border-bottom:3px solid var(--acc);padding:12px 14px}h1{font:800 32px/1 "Barlow Condensed","Arial Narrow",sans-serif;text-transform:uppercase;color:var(--acc);margin:0}header p{margin:4px 0 0}p{color:var(--mut);margin:8px 0}
+.b{display:inline-block;border:0;color:var(--on);background:var(--acc);border-radius:8px;padding:11px 14px;margin:0 6px 6px 0;font:700 16px "Barlow Semi Condensed","Arial Narrow",sans-serif;cursor:pointer}
+.p{width:100%}input[type=file]{position:absolute;opacity:0;width:1px}
+table{width:100%;border-collapse:collapse;background:var(--card)}td,th{border-bottom:1px solid var(--line);padding:4px 2px;text-align:left;font-size:13px}
+td input{width:100%;background:transparent;color:inherit;border:0;font:14px system-ui;padding:5px 2px}tr.bad{background:var(--bad)}tr.off{opacity:.45}
+textarea{width:100%;height:150px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+</style></head><body><header><h1>Cuadra</h1><p>Litigios y rechazos con proveedores</p></header><main>
+<label class="b">📷 Hacer foto<input id="cam" type="file" accept="image/*" capture="environment"></label><label class="b">Elegir imagen<input id="gal" type="file" accept="image/*"></label>
+<p id="st">Haz una foto recta y bien iluminada de la hoja.</p>
+<table><thead><tr><th>✓</th><th>Ref. LM</th><th>Cant.</th><th>Precio</th></tr></thead><tbody id="tb"></tbody></table>
+<button class="b" id="add">Añadir línea</button>
+<p><label>Enter entre cantidad y precio: <select id="ne"><option>3</option><option selected>4</option></select></label></p>
+<button class="b p" id="copy">Copiar para back office</button>
+<p id="res"></p><textarea id="out" readonly aria-label="Secuencia a pegar"></textarea>
+<button class="b" id="dl" hidden>Descargar .txt</button>
+</main><script>
+const $=i=>document.getElementById(i);
+let rows=[];
+try{const s=JSON.parse(localStorage.getItem("lit"));if(s&&s.length){rows=s;$("st").textContent="Recuperada tu última lectura."}}catch(e){}
+const num=v=>parseFloat(String(v).replace(",","."));
+function text(){return rows.filter(x=>x.on).map(x=>{const p=num(x.p).toFixed(2);return x.r+"\n"+num(x.q).toFixed(2)+"\n".repeat(+$("ne").value)+p+"\n\n\n"}).join("")}
+const bad=x=>!/^\d{8}$/.test(x.r)||!(num(x.q)>=0)||!(num(x.p)>=0)||x.err;
+function upd(){[...$("tb").children].forEach((tr,i)=>tr.className=(bad(rows[i])?"bad ":"")+(rows[i].on?"":"off"));
+$("out").value=text();const s=rows.filter(x=>x.on);$("res").textContent=s.length+" líneas · total factura "+s.reduce((a,x)=>a+(num(x.q)*num(x.p)||0),0).toFixed(2)+" €";
+try{localStorage.setItem("lit",JSON.stringify(rows))}catch(e){}}
+function draw(){$("tb").textContent="";rows.forEach(x=>{const tr=$("tb").insertRow();["on","r","q","p"].forEach(k=>{const i=document.createElement("input");
+if(k=="on"){i.type="checkbox";i.checked=x.on;i.style.width="auto"}else{i.value=x[k];i.inputMode="decimal"}
+i.setAttribute("aria-label",k);i.oninput=()=>{x[k]=k=="on"?i.checked:i.value.trim();if(k!="on")x.err=false;upd()};tr.insertCell().appendChild(i)})});upd()}
+$("add").onclick=()=>{rows.push({r:"",q:"",p:"",on:true});draw()};$("ne").onchange=upd;
+$("copy").onclick=async()=>{if(rows.some(x=>x.on&&bad(x))){$("st").textContent="Corrige o desmarca las líneas en amarillo antes de copiar.";$("st").scrollIntoView();return}
+try{await navigator.clipboard.writeText(text());$("copy").textContent="Copiado ✓"}catch(e){$("out").select();document.execCommand("copy");$("copy").textContent="Seleccionado: copia el texto"}
+setTimeout(()=>$("copy").textContent="Copiar para back office",2500)};
+async function ocr(f){$("st").textContent="Leyendo la foto en este dispositivo… puede tardar.";
+if(!window.Tesseract)await new Promise((ok,no)=>{const t=document.createElement("script");t.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";t.onload=ok;t.onerror=no;document.head.appendChild(t)});
+const b=await createImageBitmap(f),w=await Tesseract.createWorker("eng");await w.setParameters({tessedit_pageseg_mode:"6"});let best=[];
+for(const g of [0,90,270]){const k=2600/Math.max(b.width,b.height),W=b.width*k,H=b.height*k,c=document.createElement("canvas");c.width=g?H:W;c.height=g?W:H;const x=c.getContext("2d");x.filter="grayscale(1) contrast(1.4)";x.translate(c.width/2,c.height/2);x.rotate(g*Math.PI/180);x.drawImage(b,-W/2,-H/2,W,H);
+const found=(await w.recognize(c)).data.text.split("\n").map(l=>{const m=l.match(/\b\d{8}\b/);if(!m)return;const n=(l.slice(m.index+8).match(/-?\d+[.,]\d{2}/g)||[]).map(num),full=n.length==10;
+return{r:m[0],q:full?String(n[4]):"",p:full?String(n[5]):"",on:true,err:!full||Math.abs(n[2]*n[3]-n[4]*n[5]-n[6])>0.02}}).filter(Boolean);
+if(found.length>best.length)best=found;if(best.length>5)break}
+await w.terminate();if(!best.length){$("st").textContent="No he reconocido ninguna línea. Repite la foto más cerca y recta.";return}
+rows=best;draw();$("st").textContent=rows.length+" líneas leídas, "+rows.filter(x=>x.err).length+" en amarillo. Compara el número de líneas y los datos con la hoja."}
+const ready=window.claude?claude.use("sample"):Promise.resolve(null);
+async function read(e){const f=e.target.files[0];e.target.value="";if(!f)return;const sample=await ready;
+if(!sample){try{await ocr(f)}catch(x){$("st").textContent="No se pudo leer la foto. Comprueba la conexión y vuelve a intentarlo."}return}
+$("st").textContent="Leyendo la foto… puede tardar un minuto. No cierres la página.";
+try{const b=await createImageBitmap(f),k=Math.min(1,2400/Math.max(b.width,b.height)),c=document.createElement("canvas");c.width=b.width*k;c.height=b.height*k;c.getContext("2d").drawImage(b,0,0,c.width,c.height);
+const img=await new Promise(r=>c.toBlob(r,"image/jpeg",.9));
+const d=await sample.json('La imagen (puede estar girada) es un "Análisis de la diferencia valoración-factura". Lee TODAS las filas en orden, siguiendo cada fila aunque esté inclinada. Devuelve solo JSON: [{"ref":"Ref.LM","rq":cantidad recepción,"pp":precio pedido,"q":cantidad FACTURA,"p":precio FACTURA,"dif":primera columna diferencia con signo,"marcada":true si la fila está tachada o marcada a bolígrafo}]. Números con punto decimal.',{images:[img],modelTier:"complex"});
+rows=d.map(o=>({r:String(o.ref).replace(/\D/g,""),q:String(o.q),p:String(o.p),on:!o.marcada,err:Math.abs(num(o.rq)*num(o.pp)-num(o.q)*num(o.p)-num(o.dif))>0.02}));
+draw();const n=rows.filter(x=>x.err).length;$("st").textContent=rows.length+" líneas leídas. "+(n?n+" en amarillo no cuadran con la diferencia: revísalas.":"Los importes cuadran; comprueba las referencias.")}
+catch(err){$("st").textContent="No se pudo leer la foto ("+(err.code||err.message)+"). Prueba otra vez con la hoja recta y bien iluminada."}}
+$("cam").onchange=$("gal").onchange=read;
+(window.claude?claude.use("downloads"):Promise.resolve({save:async o=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([o.data]));a.download=o.filename;a.click()}})).then(d=>{if(!d)return;$("dl").hidden=false;$("dl").onclick=()=>d.save({filename:"back-office.txt",data:text().replace(/\n/g,"\r\n")}).catch(()=>{})});
+draw();
+</script></body></html>
